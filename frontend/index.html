@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kazana - AI-Powered Skills Marketplace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        border: 'hsl(214.3 31.8% 91.4%)',
+                        input: 'hsl(214.3 31.8% 91.4%)',
+                        ring: 'hsl(221.2 83.2% 53.3%)',
+                        background: 'hsl(222.2 84% 4.9%)',
+                        foreground: 'hsl(210 40% 98%)',
+                        primary: { DEFAULT: 'hsl(217.2 91.2% 59.8%)', foreground: 'hsl(222.2 47.4% 11.2%)' },
+                        secondary: { DEFAULT: 'hsl(217.2 32.6% 17.5%)', foreground: 'hsl(210 40% 98%)' },
+                        muted: { DEFAULT: 'hsl(217.2 32.6% 17.5%)', foreground: 'hsl(215 20.2% 65.1%)' },
+                        accent: { DEFAULT: 'hsl(217.2 32.6% 17.5%)', foreground: 'hsl(210 40% 98%)' },
+                        card: { DEFAULT: 'hsl(222.2 84% 4.9%)', foreground: 'hsl(210 40% 98%)' },
+                        success: { DEFAULT: 'hsl(142.1 70.6% 45.3%)', foreground: 'hsl(144 80% 10%)' },
+                    },
+                    borderRadius: { lg: '0.75rem', md: 'calc(0.75rem - 2px)', sm: 'calc(0.75rem - 4px)' },
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', system-ui, sans-serif; }
+        .glass { background: hsla(222.2, 84%, 4.9%, 0.8); backdrop-filter: blur(20px); border: 1px solid hsla(214.3, 31.8%, 91.4%, 0.1); }
+        .glass-card { background: hsla(222.2, 84%, 4.9%, 0.6); backdrop-filter: blur(12px); border: 1px solid hsla(214.3, 31.8%, 91.4%, 0.08); }
+        .gradient-text { background: linear-gradient(135deg, hsl(217.2, 91.2%, 59.8%), #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .shimmer { background: linear-gradient(90deg, hsl(217.2 32.6% 17.5%) 25%, hsl(217.2 32.6% 25%) 50%, hsl(217.2 32.6% 17.5%) 75%); background-size: 200% 100%; animation: shimmer 2s infinite linear; }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-up { animation: fadeUp 0.6s ease-out forwards; }
+        .animate-fade-up-delay-1 { animation: fadeUp 0.6s ease-out 0.1s forwards; opacity: 0; }
+        .animate-fade-up-delay-2 { animation: fadeUp 0.6s ease-out 0.2s forwards; opacity: 0; }
+        .animate-fade-up-delay-3 { animation: fadeUp 0.6s ease-out 0.3s forwards; opacity: 0; }
+    </style>
+</head>
+<body class="bg-background text-foreground antialiased">
+    <!-- Header -->
+    <header class="glass fixed inset-x-0 top-0 z-50">
+        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
+            <a href="/" class="flex items-center gap-2">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg" style="background: hsl(217.2 91.2% 59.8%)">
+                    <span class="text-sm font-bold" style="color: hsl(222.2 47.4% 11.2%)">K</span>
+                </div>
+                <span class="text-lg font-semibold text-foreground">Kazana</span>
+            </a>
+            <nav class="flex items-center gap-6">
+                <a href="#" class="text-sm text-muted-foreground hover:text-foreground transition-colors">About</a>
+                <a href="#" class="text-sm text-muted-foreground hover:text-foreground transition-colors">Marketplace</a>
+                <a href="/docs" class="text-sm text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-1">
+        <!-- Hero -->
+        <section class="relative flex min-h-screen flex-col items-center justify-center px-6 pt-16">
+            <div class="absolute inset-0 -z-10" style="background: radial-gradient(45% 40% at 50% 60%, hsla(217.2, 91.2%, 59.8%, 0.12), transparent)"></div>
+            <div class="mx-auto max-w-4xl text-center">
+                <div class="mb-6 animate-fade-up inline-flex items-center rounded-full border px-4 py-1.5 text-sm" style="border-color: hsl(217.2 32.6% 17.5%); background: hsla(217.2, 32.6%, 17.5%, 0.5);">
+                    <span class="mr-2 flex h-2 w-2 rounded-full" style="background: hsl(142.1 70.6% 45.3%)"></span>
+                    AI-Powered Skills Marketplace
+                </div>
+                <h1 class="mb-6 animate-fade-up-delay-1 text-5xl font-bold leading-tight tracking-tighter md:text-7xl" style="animation-delay: 0.1s">
+                    Your Skills. <span class="gradient-text">Verified by AI.</span><br>
+                    Matched to Work.
+                </h1>
+                <p class="mx-auto mb-10 animate-fade-up-delay-2 max-w-2xl text-lg" style="color: hsl(215 20.2% 65.1%); animation-delay: 0.2s">
+                    Kazana replaces resumes with verified capability. Build your portfolio
+                    through real projects, get AI-powered career coaching, and connect with
+                    employers who value what you can actually do.
+                </p>
+                <div class="flex flex-col items-center gap-4 sm:flex-row sm:justify-center animate-fade-up-delay-3" style="animation-delay: 0.3s">
+                    <a href="/docs" class="inline-flex h-12 items-center justify-center rounded-xl px-8 text-base font-medium shadow-lg transition-all hover:shadow-xl hover:scale-105" style="background: hsl(217.2 91.2% 59.8%); color: hsl(222.2 47.4% 11.2%); box-shadow: 0 10px 25px -5px hsla(217.2, 91.2%, 59.8%, 0.25);">
+                        Start Building Your Future
+                    </a>
+                    <a href="#" class="glass inline-flex h-12 items-center justify-center rounded-xl px-8 text-base font-medium transition-all hover:scale-105">
+                        Explore Projects
+                    </a>
+                </div>
+            </div>
+
+            <!-- Status Dashboard -->
+            <div class="mt-20 grid w-full max-w-5xl grid-cols-1 gap-4 md:grid-cols-3 animate-fade-up-delay-3" style="animation-delay: 0.5s">
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg" style="background: hsla(142.1, 70.6%, 45.3%, 0.15)">
+                            <span class="text-sm">●</span>
+                        </div>
+                        <h3 class="text-sm font-semibold">Auth Service</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex h-2 w-2 rounded-full" style="background: hsl(142.1 70.6% 45.3%)"></div>
+                        <span class="text-xs" style="color: hsl(215 20.2% 65.1%)">Running on port 8001</span>
+                    </div>
+                    <div class="mt-2 flex gap-2">
+                        <a href="http://localhost:8001/docs" target="_blank" class="text-xs underline" style="color: hsl(217.2 91.2% 59.8%)">Swagger UI</a>
+                    </div>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg" style="background: hsla(217.2, 91.2%, 59.8%, 0.15)">
+                            <span class="text-sm">◆</span>
+                        </div>
+                        <h3 class="text-sm font-semibold">AI Service</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex h-2 w-2 rounded-full" style="background: hsl(142.1 70.6% 45.3%)"></div>
+                        <span class="text-xs" style="color: hsl(215 20.2% 65.1%)">Running on port 8005</span>
+                    </div>
+                    <div class="mt-2 flex gap-2">
+                        <a href="http://localhost:8005/docs" target="_blank" class="text-xs underline" style="color: hsl(217.2 91.2% 59.8%)">Swagger UI</a>
+                    </div>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg" style="background: hsla(38, 92%, 50%, 0.15)">
+                            <span class="text-sm">⬡</span>
+                        </div>
+                        <h3 class="text-sm font-semibold">API Gateway</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex h-2 w-2 rounded-full" style="background: hsl(142.1 70.6% 45.3%)"></div>
+                        <span class="text-xs" style="color: hsl(215 20.2% 65.1%)">Running on port 8000</span>
+                    </div>
+                    <div class="mt-2 flex gap-2">
+                        <a href="http://localhost:8000/docs" target="_blank" class="text-xs underline" style="color: hsl(217.2 91.2% 59.8%)">Swagger UI</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Tester -->
+            <div class="mt-10 w-full max-w-2xl animate-fade-up-delay-3" style="animation-delay: 0.7s">
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-base font-semibold mb-4">Try the AI Career Coach</h3>
+                    <div class="flex gap-3">
+                        <input id="chat-input" type="text" placeholder="Ask something... e.g. What should I learn to become a web developer?" class="flex-1 h-12 rounded-xl border px-4 text-sm bg-background" style="border-color: hsl(217.2 32.6% 17.5%);">
+                        <button id="chat-btn" class="inline-flex h-12 items-center justify-center rounded-xl px-6 text-sm font-medium transition-all hover:scale-105" style="background: hsl(217.2 91.2% 59.8%); color: hsl(222.2 47.4% 11.2%);">
+                            Send
+                        </button>
+                    </div>
+                    <div id="chat-response" class="mt-4 text-sm rounded-xl p-4 hidden" style="background: hsla(217.2, 32.6%, 17.5%, 0.5);"></div>
+                    <div class="mt-3 flex gap-2">
+                        <span class="text-xs px-2 py-1 rounded-full" style="background: hsla(217.2, 32.6%, 17.5%, 0.5); color: hsl(215 20.2% 65.1%)">Mock mode (no API key)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features -->
+        <section class="border-t px-6 py-24" style="border-color: hsl(217.2 32.6% 17.5%)">
+            <div class="mx-auto max-w-5xl">
+                <h2 class="mb-12 text-center text-3xl font-bold">The Platform</h2>
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+                    <div class="glass-card group rounded-2xl p-6 transition-all hover:shadow-md">
+                        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl" style="background: hsla(217.2, 91.2%, 59.8%, 0.15)">
+                            <span class="text-lg">🎯</span>
+                        </div>
+                        <h3 class="mb-2 text-base font-semibold">AI Career Coach</h3>
+                        <p class="text-sm" style="color: hsl(215 20.2% 65.1%)">Your personal AI advisor. Analyzes skills, recommends learning paths, coaches you through your career.</p>
+                    </div>
+                    <div class="glass-card group rounded-2xl p-6 transition-all hover:shadow-md">
+                        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl" style="background: hsla(142.1, 70.6%, 45.3%, 0.15)">
+                            <span class="text-lg">📊</span>
+                        </div>
+                        <h3 class="mb-2 text-base font-semibold">Skills Assessment</h3>
+                        <p class="text-sm" style="color: hsl(215 20.2% 65.1%)">Prove skills through real challenges, not multiple choice. Get detailed AI feedback and a verified score.</p>
+                    </div>
+                    <div class="glass-card group rounded-2xl p-6 transition-all hover:shadow-md">
+                        <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl" style="background: hsla(38, 92%, 50%, 0.15)">
+                            <span class="text-lg">🔗</span>
+                        </div>
+                        <h3 class="mb-2 text-base font-semibold">Project Marketplace</h3>
+                        <p class="text-sm" style="color: hsl(215 20.2% 65.1%)">Businesses post real work. AI matches you based on skills, portfolio, and reliability — not keywords.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="border-t py-8" style="border-color: hsl(217.2 32.6% 17.5%)">
+        <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 md:flex-row">
+            <p class="text-xs" style="color: hsl(215 20.2% 65.1%)">&copy; 2026 Kazana. All rights reserved.</p>
+            <div class="flex gap-6">
+                <a href="#" class="text-xs" style="color: hsl(215 20.2% 65.1%)">Privacy</a>
+                <a href="#" class="text-xs" style="color: hsl(215 20.2% 65.1%)">Terms</a>
+                <a href="#" class="text-xs" style="color: hsl(215 20.2% 65.1%)">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('chat-btn').addEventListener('click', async () => {
+            const input = document.getElementById('chat-input');
+            const response = document.getElementById('chat-response');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            response.classList.remove('hidden');
+            response.textContent = 'Asking Kazana AI...';
+            response.style.color = 'hsl(215, 20.2%, 65.1%)';
+
+            try {
+                const res = await fetch('http://localhost:8005/api/v1/ai/coach/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg }),
+                });
+                const data = await res.json();
+                response.textContent = data.reply;
+                response.style.color = 'hsl(210, 40%, 98%)';
+            } catch (err) {
+                response.textContent = 'AI Service not running. Start it with: uvicorn app.main:app --port 8005';
+                response.style.color = 'hsl(0, 84.2%, 60.2%)';
+            }
+        });
+
+        document.getElementById('chat-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') document.getElementById('chat-btn').click();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+"""Recommendation engine routes."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+
+from kazana_shared.interfaces.ai_provider import (
+    AICompletionRequest,
+    AIMessage,
+    AIProvider,
+)
+from kazana_shared.observability.logger import get_logger
+from kazana_shared.observability.metrics import (
+    ai_requests_total,
+    ai_request_duration_seconds,
+)
+
+from ..dependencies import get_ai_provider
+
+router = APIRouter()
+logger = get_logger("ai-service.recommend")
+
+
+class RecommendRequest(BaseModel):
+    user_id: str
+    context: str = ""
+    top_k: int = 10
+
+
+@router.post("/projects")
+async def recommend_projects(
+    request: RecommendRequest,
+    ai_provider: AIProvider = Depends(get_ai_provider),
+) -> dict:
+    """AI-powered project recommendations based on user profile."""
+    with ai_request_duration_seconds.labels(
+        provider=ai_provider.get_provider_name(),
+        model=ai_provider.get_model_name(),
+    ).time():
+        ai_requests_total.labels(
+            provider=ai_provider.get_provider_name(),
+            model=ai_provider.get_model_name(),
+        ).inc()
+
+        system_prompt = "You are a project recommendation AI. Match users to projects based on skills."
+        messages = [AIMessage(role="user", content=f"Recommend projects for user {request.user_id}. Context: {request.context}")]
+        ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
+        response = await ai_provider.complete(ai_request)
+
+    return {"recommendations": response.content}
+
+
+@router.post("/mentors")
+async def recommend_mentors(
+    request: RecommendRequest,
+    ai_provider: AIProvider = Depends(get_ai_provider),
+) -> dict:
+    """AI-powered mentor recommendations."""
+    with ai_request_duration_seconds.labels(
+        provider=ai_provider.get_provider_name(),
+        model=ai_provider.get_model_name(),
+    ).time():
+        ai_requests_total.labels(
+            provider=ai_provider.get_provider_name(),
+            model=ai_provider.get_model_name(),
+        ).inc()
+
+        system_prompt = "You are a mentor matching AI. Connect users with relevant mentors."
+        messages = [AIMessage(role="user", content=f"Recommend mentors for user {request.user_id} in context: {request.context}")]
+        ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
+        response = await ai_provider.complete(ai_request)
+
+    return {"recommendations": response.content}
+
+
+@router.post("/courses")
+async def recommend_courses(
+    request: RecommendRequest,
+    ai_provider: AIProvider = Depends(get_ai_provider),
+) -> dict:
+    """AI-powered course recommendations."""
+    with ai_request_duration_seconds.labels(
+        provider=ai_provider.get_provider_name(),
+        model=ai_provider.get_model_name(),
+    ).time():
+        ai_requests_total.labels(
+            provider=ai_provider.get_provider_name(),
+            model=ai_provider.get_model_name(),
+        ).inc()
+
+        system_prompt = "You are a course recommendation AI. Suggest relevant courses based on skill gaps."
+        messages = [AIMessage(role="user", content=f"Recommend courses for user {request.user_id}. Context: {request.context}")]
+        ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
+        response = await ai_provider.complete(ai_request)
+
+    return {"recommendations": response.content}

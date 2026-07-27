@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kazana-shared"
+version = "0.1.0"
+description = "Kazana shared kernel - DDD foundation, domain models, interfaces"
+requires-python = ">=3.12"
+
+[tool.setuptools.packages.find]
+include = ["kazana_shared*"]

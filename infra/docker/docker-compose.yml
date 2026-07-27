@@ -1,0 +1,232 @@
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  networks:
+    - kazana_network
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  # ── API Gateway ──────────────────────────────────────────────
+  gateway:
+    <<: *service-defaults
+    build:
+      context: ./backend
+      dockerfile: ../infra/docker/services/Dockerfile.gateway
+    ports:
+      - "8000:8000"
+    environment:
+      ENVIRONMENT: development
+      AUTH_SERVICE_URL: http://auth-service:8001
+      USER_SERVICE_URL: http://user-service:8002
+      ASSESSMENT_SERVICE_URL: http://assessment-service:8003
+      LEARNING_SERVICE_URL: http://learning-service:8004
+      AI_SERVICE_URL: http://ai-service:8005
+      RECOMMENDATION_SERVICE_URL: http://recommendation-service:8006
+      NOTIFICATION_SERVICE_URL: http://notification-service:8007
+      MESSAGING_SERVICE_URL: http://messaging-service:8008
+      PAYMENT_SERVICE_URL: http://payment-service:8009
+      PORTFOLIO_SERVICE_URL: http://portfolio-service:8010
+      ANALYTICS_SERVICE_URL: http://analytics-service:8011
+      RECRUITMENT_SERVICE_URL: http://recruitment-service:8012
+      SEARCH_SERVICE_URL: http://search-service:8013
+    depends_on:
+      - auth-service
+      - redis
+    volumes:
+      - ./backend/services/gateway/app:/app/app
+      - ./backend/shared:/app/shared
+
+  # ── Auth Service ─────────────────────────────────────────────
+  auth-service:
+    <<: *service-defaults
+    build:
+      context: ./backend
+      dockerfile: ../infra/docker/services/Dockerfile.auth
+    ports:
+      - "8001:8001"
+    environment:
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+asyncpg://kazana:kazana@postgres:5432/kazana_auth
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET_KEY: dev-secret-key-change-in-production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./backend/services/auth_service/app:/app/app
+      - ./backend/shared:/app/shared
+
+  # ── AI Service ───────────────────────────────────────────────
+  ai-service:
+    <<: *service-defaults
+    build:
+      context: ./backend
+      dockerfile: ../infra/docker/services/Dockerfile.ai
+    ports:
+      - "8005:8005"
+    environment:
+      ENVIRONMENT: development
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+    volumes:
+      - ./backend/services/ai_service/app:/app/app
+      - ./backend/shared:/app/shared
+
+  # ── Database Services ────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks:
+      - kazana_network
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: kazana
+      POSTGRES_PASSWORD: kazana
+      POSTGRES_MULTIPLE_DATABASES: kazana_auth,kazana_users,kazana_projects,kazana_payments
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/docker/init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kazana"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  postgres-init:
+    image: postgres:16-alpine
+    networks:
+      - kazana_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./infra/docker/init-scripts:/init-scripts
+    command: >
+      sh -c "
+        PGPASSWORD=kazana psql -h postgres -U kazana -tc \"SELECT 1 FROM pg_database WHERE datname = 'kazana_auth'\" | grep -q 1 || PGPASSWORD=kazana createdb -h postgres -U kazana kazana_auth;
+        PGPASSWORD=kazana psql -h postgres -U kazana -tc \"SELECT 1 FROM pg_database WHERE datname = 'kazana_users'\" | grep -q 1 || PGPASSWORD=kazana createdb -h postgres -U kazana kazana_users;
+        PGPASSWORD=kazana psql -h postgres -U kazana -tc \"SELECT 1 FROM pg_database WHERE datname = 'kazana_projects'\" | grep -q 1 || PGPASSWORD=kazana createdb -h postgres -U kazana kazana_projects;
+        PGPASSWORD=kazana psql -h postgres -U kazana -tc \"SELECT 1 FROM pg_database WHERE datname = 'kazana_payments'\" | grep -q 1 || PGPASSWORD=kazana createdb -h postgres -U kazana kazana_payments;
+      "
+
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    networks:
+      - kazana_network
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: kazana
+      MONGO_INITDB_ROOT_PASSWORD: kazana
+      MONGO_INITDB_DATABASE: kazana
+    volumes:
+      - mongodb_data:/data/db
+
+  neo4j:
+    image: neo4j:5
+    restart: unless-stopped
+    networks:
+      - kazana_network
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: kazana/kazana
+      NEO4J_PLUGINS: '["graph-data-science"]'
+    volumes:
+      - neo4j_data:/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - kazana_network
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ── Message Queue ────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    networks:
+      - kazana_network
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: kazana
+      RABBITMQ_DEFAULT_PASS: kazana
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  # ── Frontend ─────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: infra/docker/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_WS_URL: ws://localhost:8000
+    depends_on:
+      - gateway
+    volumes:
+      - ./frontend/src:/app/src
+    networks:
+      - kazana_network
+
+  # ── Monitoring ───────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.50.0
+    restart: unless-stopped
+    networks:
+      - kazana_network
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    restart: unless-stopped
+    networks:
+      - kazana_network
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: kazana
+      GF_INSTALL_PLUGINS: grafana-piechart-panel
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/docker/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./infra/docker/grafana/datasources:/etc/grafana/provisioning/datasources
+
+networks:
+  kazana_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  neo4j_data:
+  redis_data:
+  rabbitmq_data:
+  prometheus_data:
+  grafana_data:
