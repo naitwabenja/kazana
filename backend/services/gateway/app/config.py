@@ -1,5 +1,3 @@
-"""Gateway service configuration."""
-
 from __future__ import annotations
 
 from functools import lru_cache
@@ -20,10 +18,13 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     HOST: str = "0.0.0.0"
     PORT: int = 8000
-    ALLOWED_ORIGINS: list[str] = ["http://localhost:3000"]
+    ALLOWED_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "https://*.up.railway.app",
+        "https://kazana.app",
+    ]
     ALLOWED_HOSTS: list[str] = ["*"]
 
-    # Service URLs
     AUTH_SERVICE_URL: str = "http://auth-service:8001"
     USER_SERVICE_URL: str = "http://user-service:8002"
     ASSESSMENT_SERVICE_URL: str = "http://assessment-service:8003"
@@ -38,7 +39,6 @@ class Settings(BaseSettings):
     RECRUITMENT_SERVICE_URL: str = "http://recruitment-service:8012"
     SEARCH_SERVICE_URL: str = "http://search-service:8013"
 
-    # Rate limiting
     RATE_LIMIT_REQUESTS: int = 100
     RATE_LIMIT_WINDOW_SECONDS: int = 60
 

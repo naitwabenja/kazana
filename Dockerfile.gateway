@@ -1,0 +1,18 @@
+FROM python:3.12-slim AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir poetry
+
+WORKDIR /app
+COPY backend/pyproject.toml ./
+COPY backend/shared/kazana_shared ./shared/kazana_shared
+RUN --mount=type=cache,target=/root/.cache/pip poetry config virtualenvs.create false && poetry install --no-interaction --no-ansi --only main --no-root && pip install --no-cache-dir -e ./shared/kazana_shared
+
+FROM python:3.12-slim AS runner
+RUN groupadd -r kazana && useradd -r -g kazana -d /app -s /sbin/nologin kazana
+WORKDIR /app
+COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=builder /app/shared /app/shared
+COPY backend/services/gateway/app /app/app
+USER kazana
+EXPOSE 8000
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}

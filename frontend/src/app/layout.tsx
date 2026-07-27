@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Cal_Sans } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import { QueryProvider } from "@/components/shared/query-provider";
@@ -10,7 +10,7 @@ const inter = Inter({
   variable: "--font-sans",
 });
 
-const calSans = Cal_Sans({
+const displayFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-display",
   weight: ["400", "500", "600", "700"],
@@ -45,7 +45,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${calSans.variable} font-sans`}>
+      <body className={`${inter.variable} ${displayFont.variable} font-sans`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

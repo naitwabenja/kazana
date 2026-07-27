@@ -1,6 +1,7 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+@custom-variant dark (&:is(.dark *));
 
 @layer base {
   :root {
@@ -31,7 +32,7 @@
     --sidebar: 220 14% 96%;
     --sidebar-foreground: 222.2 84% 4.9%;
     --font-sans: "Inter", system-ui, sans-serif;
-    --font-display: "Cal Sans", "Inter", system-ui, sans-serif;
+    --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   }
 
   .dark {
@@ -71,7 +72,6 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
-  /* Glassmorphism */
   .glass {
     @apply bg-background/80 backdrop-blur-xl border border-border/50;
   }
@@ -84,12 +84,10 @@
     @apply bg-sidebar/80 backdrop-blur-xl border-r border-border/50;
   }
 
-  /* Gradient text */
   .gradient-text {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-purple-500 to-pink-500;
   }
 
-  /* Shimmer loading */
   .shimmer {
     @apply bg-gradient-to-r from-muted via-muted/50 to-muted bg-[length:200%_100%] animate-shimmer;
   }
