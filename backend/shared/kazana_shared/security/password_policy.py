@@ -119,6 +119,6 @@ async def check_breached_password_hibp(
                 except ValueError:
                     return True
         return False
-    except Exception:
+    except Exception:  # noqa: BLE001 - network/parse failure: fail-open is intended
         # Fail-open: breach check is advisory; never block auth on it.
         return False

@@ -8,10 +8,9 @@ os.environ.setdefault(
 os.environ.setdefault("REDIS_URL", "")
 
 import pytest
-from httpx import ASGITransport, AsyncClient
-
-from app.main import app
 from app.dependencies import get_rate_limiter
+from app.main import app
+from httpx import ASGITransport, AsyncClient
 
 PASSWORD = "KazanaPass123!"
 
@@ -118,7 +117,6 @@ async def test_user_info_leak_protected(client):
         json={"email": "owner@kazana.app", "password": PASSWORD},
     )
     token = login.json()["access_token"]
-    user_id = login.json()["access_token"]
     # The user's own me returns full data.
     r = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
@@ -154,7 +152,7 @@ async def test_refresh_token_rotation(client):
     )
     assert r1.status_code == 200
     old = refresh
-    new_refresh = r1.json()["refresh_token"]
+    _new_refresh = r1.json()["refresh_token"]
     # The rotated (now old) token should no longer work.
     r2 = await client.post(
         "/api/v1/auth/refresh", json={"refresh_token": old}

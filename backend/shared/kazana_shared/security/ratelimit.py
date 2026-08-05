@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from kazana_shared.observability.logger import get_logger
@@ -83,7 +83,7 @@ class RedisRateLimiter:
                 retry = int(ttl) if ttl and ttl > 0 else 1
                 return False, max(retry, 1)
             return True, None
-        except Exception:  # pragma: no cover - redis outage should not 500
+        except Exception:  # noqa: BLE001 - redis outage must not 500; fail-open
             logger.warning("Redis rate limiter unavailable; allowing request")
             return True, None
 

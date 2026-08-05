@@ -19,7 +19,7 @@ from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 try:
     from passlib.hash import bcrypt as _bcrypt_legacy
-except Exception:  # pragma: no cover - optional legacy support
+except Exception:  # noqa: BLE001 - optional legacy support; degrade to None on any failure
     _bcrypt_legacy = None
 
 # Argon2id recommended parameters (OWASP Password Storage Cheat Sheet)
@@ -62,7 +62,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         if _bcrypt_legacy is not None and hashed_password.startswith("$2"):
             try:
                 return _bcrypt_legacy.verify(plain_password, hashed_password)
-            except Exception:
+            except Exception:  # noqa: BLE001 - legacy verify fails → treat as not verified
                 return False
         return False
 

@@ -28,10 +28,15 @@ class DomainEvent:
             object.__setattr__(self, "event_type", self.__class__.__name__)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        result = {
             "event_id": self.event_id,
             "event_type": self.event_type,
             "occurred_at": self.occurred_at.isoformat(),
             "aggregate_id": self.aggregate_id,
             "aggregate_type": self.aggregate_type,
         }
+        for key, value in self.__dict__.items():
+            if key in result:
+                continue
+            result[key] = value.isoformat() if isinstance(value, datetime) else value
+        return result

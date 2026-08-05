@@ -1,35 +1,40 @@
 """Tests for shared kernel."""
 
-import pytest
+from dataclasses import dataclass
 from uuid import uuid4
-from datetime import datetime
 
-from kazana_shared.kernel.base_entity import Entity, AggregateRoot
-from kazana_shared.kernel.base_value_object import ValueObject
+import pytest
+from kazana_shared.kernel.base_entity import AggregateRoot, Entity
 from kazana_shared.kernel.base_event import DomainEvent
-from kazana_shared.security.password import hash_password, verify_password
+from kazana_shared.kernel.base_value_object import ValueObject
 from kazana_shared.security.jwt import TokenConfig, TokenService
+from kazana_shared.security.password import hash_password, verify_password
 
 
+@dataclass(eq=False)
 class TestEntity(Entity):
     """Concrete entity for testing."""
     name: str = ""
 
 
+@dataclass(eq=False)
 class TestAggregate(AggregateRoot):
     """Concrete aggregate for testing."""
     value: str = ""
 
 
+@dataclass(frozen=True)
 class TestValueObject(ValueObject):
     name: str = ""
     count: int = 0
 
 
+@dataclass
 class TestEvent(DomainEvent):
     data: str = ""
 
 
+@dataclass
 class TestEntityWithId(Entity[str]):
     pass
 
@@ -83,8 +88,10 @@ def test_value_object_equality():
 
 
 def test_value_object_immutability():
+    from dataclasses import FrozenInstanceError
+
     v = TestValueObject(name="test", count=5)
-    with pytest.raises(Exception):
+    with pytest.raises(FrozenInstanceError):
         v.name = "changed"
 
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Optional
 
 
 class Permission(str, Enum):
@@ -38,7 +37,7 @@ class Permission(str, Enum):
 class Role:
     name: str
     permissions: set[Permission] = field(default_factory=set)
-    parent_role: Optional[str] = None
+    parent_role: str | None = None
 
 
 ROLES: dict[str, Role] = {

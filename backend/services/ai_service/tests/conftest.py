@@ -5,12 +5,10 @@ attaches one generated with the same settings the service validates against.
 """
 
 import pytest
-from httpx import ASGITransport, AsyncClient
-
-from kazana_shared.security.jwt import TokenConfig, TokenService
-
-from app.main import app
 from app.dependencies import get_rate_limiter
+from app.main import app
+from httpx import ASGITransport, AsyncClient
+from kazana_shared.security.jwt import TokenConfig, TokenService
 
 
 @pytest.fixture

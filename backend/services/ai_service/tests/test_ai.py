@@ -1,10 +1,8 @@
 """Tests for AI service."""
 
 import pytest
-import httpx
-from httpx import ASGITransport, AsyncClient
-
 from app.main import app
+from httpx import ASGITransport, AsyncClient
 
 
 @pytest.fixture
