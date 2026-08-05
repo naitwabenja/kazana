@@ -57,6 +57,32 @@ resource "aws_s3_bucket_public_access_block" "terraform_state" {
   restrict_public_buckets = true
 }
 
+# Defense-in-depth: an explicit deny-all policy is applied on top of the
+# public-access block, so even a misapplied read policy can never grant
+# access to unauthenticated/anonymous principals.
+resource "aws_s3_bucket_policy" "terraform_state" {
+  bucket = aws_s3_bucket.terraform_state.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [
+          aws_s3_bucket.terraform_state.arn,
+          "${aws_s3_bucket.terraform_state.arn}/*",
+        ]
+        Condition = {
+          StringNotEqualsIfExists = {
+            "aws:PrincipalType" = ["Account", "User", "Role"]
+          }
+        }
+      },
+    ]
+  })
+}
+
 resource "aws_dynamodb_table" "terraform_locks" {
   name         = "kazana-terraform-locks"
   billing_mode = "PAY_PER_REQUEST"

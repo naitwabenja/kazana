@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import AsyncGenerator
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-from sqlalchemy.ext.asyncio import create_async_engine
-
 from kazana_shared.security.jwt import TokenConfig, TokenService
-from kazana_shared.security.rbac import RBACService, Permission
 from kazana_shared.security.ratelimit import RateLimiter
+from kazana_shared.security.rbac import Permission, RBACService
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from .config import get_settings
+from .models import UserModel
 
 _settings = get_settings()
 
@@ -150,6 +150,28 @@ def get_rate_limiter() -> RateLimiter:
 
 def get_settings_dep() -> Settings:
     return _settings
+
+
+async def fetch_user_roles(session: AsyncSession, user_id) -> list[str]:
+    """Return the user's roles (defaults to 'student')."""
+    from .models import user_roles
+
+    if not isinstance(user_id, UUID):
+        user_id = UUID(str(user_id))
+    result = await session.execute(
+        select(user_roles.c.role).where(user_roles.c.user_id == user_id)
+    )
+    roles = [row[0] for row in result.fetchall()]
+    if not roles:
+        roles = ["student"]
+    return roles
+
+
+async def assign_default_roles(session: AsyncSession, user: UserModel) -> None:
+    """Give a freshly registered user the default 'student' role."""
+    from .models import user_roles
+
+    await session.execute(user_roles.insert().values(user_id=user.id, role="student"))
 
 
 async def init_db():

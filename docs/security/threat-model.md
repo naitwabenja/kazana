@@ -153,16 +153,16 @@ Goal: Move from one service to full cluster control
 
 ## 5. Open Action Items
 
-| # | Action | Priority | Owner |
-|---|--------|----------|-------|
-| O1 | Wire audit-log persistence (DB/queue) so repudiation controls are complete | High | Auth/Platform |
-| O2 | PII-stripping layer before outbound LLM calls | High | AI |
-| O3 | Audit RBAC enforcement across admin/mentor/employer routes | High | Auth/Platform |
-| O4 | Restrict k8s Secret read access via Role/RoleBinding | Medium | Platform |
-| O5 | Add S3 policy to block public access on terraform state bucket (verify against live AWS) | Medium | Platform |
-| O6 | Run `pip-audit` in CI against the full lockfile and fix found advisories | Medium | Backend |
-| O7 | Enable fail2ban / WAF rules in front of the gateway | Medium | Platform |
-| O8 | Add pod-level NetworkPolicy for egress to Postgres/Redis only | Medium | Platform |
+| # | Action | Priority | Owner | Status |
+|---|--------|----------|-------|--------|
+| O1 | Wire audit-log persistence (DB/queue) so repudiation controls are complete | High | Auth/Platform | Done — `AuditLogModel` persisted in auth service |
+| O2 | PII-stripping layer before outbound LLM calls | High | AI | Done — `sanitize_pii()` wired into coach/recommend |
+| O3 | Audit RBAC enforcement across admin/mentor/employer routes | High | Auth/Platform | Done — roles in JWT + `require_permission` admin routes |
+| O4 | Restrict k8s Secret read access via Role/RoleBinding | Medium | Platform | Done — `infra/k8s/base/rbac.yaml` |
+| O5 | Add S3 policy to block public access on terraform state bucket (verify against live AWS) | Medium | Platform | Done (policy) — verify live via `aws s3api get-public-access-block` |
+| O6 | Run `pip-audit` in CI against the full lockfile and fix found advisories | Medium | Backend | Done — CI exports poetry.lock → `pip-audit -r` |
+| O7 | Enable fail2ban / WAF rules in front of the gateway | Medium | Platform | Guidance added (hardening guide §6b) — deploy managed WAF |
+| O8 | Add pod-level NetworkPolicy for egress to Postgres/Redis only | Medium | Platform | Done — `infra/k8s/base/networkpolicy.yaml` |
 
 ---
 

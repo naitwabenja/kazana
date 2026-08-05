@@ -81,10 +81,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: poetry
+      - uses: snok/install-poetry@v1
+      - name: Install poetry export plugin
+        run: poetry self add poetry-plugin-export
+      - name: Export lockfile requirements
+        run: poetry export -f requirements.txt --without-hashes -o requirements.lock.txt
       - name: Install pip-audit
         run: pip install pip-audit
-      - name: Audit dev dependencies
-        run: pip-audit --local -r pyproject.toml
+      - name: Audit resolved dependencies (lockfile)
+        run: pip-audit -r requirements.lock.txt
 
   python-security-scan:
     name: Python Security Scan (bandit)

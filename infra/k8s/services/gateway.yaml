@@ -16,6 +16,7 @@ spec:
       labels:
         app: gateway
     spec:
+      serviceAccountName: gateway
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

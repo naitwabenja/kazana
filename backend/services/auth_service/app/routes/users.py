@@ -5,10 +5,17 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from kazana_shared.security.rbac import Permission
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..dependencies import current_user_uuid, get_current_user, get_session
+from ..dependencies import (
+    current_user_uuid,
+    fetch_user_roles,
+    get_current_user,
+    get_session,
+    require_permission,
+)
 from ..models import UserModel
 from ..schemas import UserResponse, UserUpdate
 
@@ -95,3 +102,78 @@ async def delete_current_user(
     await session.delete(user)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/", response_model=list[UserResponse])
+async def list_users(
+    session: AsyncSession = Depends(get_session),
+    current_user: dict = Depends(require_permission(Permission.MANAGE_USERS)),
+) -> list[UserResponse]:
+    """Admin-only: list all users."""
+    result = await session.execute(select(UserModel).order_by(UserModel.created_at.desc()))
+    users = result.scalars().all()
+    return [
+        UserResponse(
+            id=str(u.id),
+            email=u.email,
+            display_name=u.display_name,
+            avatar_url=u.avatar_url,
+            is_verified=u.is_verified,
+            is_active=u.is_active,
+            mfa_enabled=u.mfa_enabled,
+            roles=await fetch_user_roles(session, u.id),
+            created_at=u.created_at,
+        )
+        for u in users
+    ]
+
+
+@router.patch("/{user_id}/roles", response_model=UserResponse)
+async def update_user_roles(
+    user_id: str,
+    roles: list[str],
+    session: AsyncSession = Depends(get_session),
+    current_user: dict = Depends(require_permission(Permission.MANAGE_USERS)),
+) -> UserResponse:
+    """Admin-only: set a user's roles (e.g. promote to admin)."""
+    from kazana_shared.security.rbac import ROLES
+
+    from ..models import user_roles
+
+    try:
+        uid = uuid.UUID(user_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid user ID",
+        )
+
+    result = await session.execute(select(UserModel).where(UserModel.id == uid))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    unknown = [r for r in roles if r not in ROLES]
+    if unknown:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Unknown roles: {', '.join(unknown)}",
+        )
+
+    await session.execute(delete(user_roles).where(user_roles.c.user_id == uid))
+    for role in roles:
+        await session.execute(user_roles.insert().values(user_id=uid, role=role))
+
+    await session.commit()
+    await session.refresh(user)
+    return UserResponse(
+        id=str(user.id),
+        email=user.email,
+        display_name=user.display_name,
+        avatar_url=user.avatar_url,
+        is_verified=user.is_verified,
+        is_active=user.is_active,
+        mfa_enabled=user.mfa_enabled,
+        roles=await fetch_user_roles(session, user.id),
+        created_at=user.created_at,
+    )

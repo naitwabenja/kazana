@@ -16,6 +16,7 @@ spec:
       labels:
         app: auth-service
     spec:
+      serviceAccountName: auth-service
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

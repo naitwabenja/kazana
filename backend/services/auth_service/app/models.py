@@ -9,7 +9,6 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
-    Enum,
     ForeignKey,
     String,
     Table,
@@ -89,10 +88,10 @@ class UserModel(Base):
     )
 
     # Relationships
-    oauth_accounts: Mapped[list["OAuthAccountModel"]] = relationship(
+    oauth_accounts: Mapped[list[OAuthAccountModel]] = relationship(
         "OAuthAccountModel", back_populates="user", cascade="all, delete-orphan"
     )
-    sessions: Mapped[list["SessionModel"]] = relationship(
+    sessions: Mapped[list[SessionModel]] = relationship(
         "SessionModel", back_populates="user", cascade="all, delete-orphan"
     )
 
@@ -116,7 +115,7 @@ class OAuthAccountModel(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
-    user: Mapped["UserModel"] = relationship("UserModel", back_populates="oauth_accounts")
+    user: Mapped[UserModel] = relationship("UserModel", back_populates="oauth_accounts")
 
 
 class SessionModel(Base):
@@ -144,7 +143,7 @@ class SessionModel(Base):
     )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    user: Mapped["UserModel"] = relationship("UserModel", back_populates="sessions")
+    user: Mapped[UserModel] = relationship("UserModel", back_populates="sessions")
 
 
 class AuditLogModel(Base):

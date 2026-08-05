@@ -124,16 +124,57 @@ Compose (development) additionally keeps Postgres/Redis **off the host network**
 ## 6. Network Security (Kubernetes)
 
 `infra/k8s/base/networkpolicy.yaml` implements Zero Trust:
-1. `deny-all-ingress` — default deny for all pods.
+1. `deny-all-ingress` — default deny (ingress + egress) for all pods.
 2. `allow-gateway-to-auth` — gateway ↔ auth:8001.
 3. `allow-gateway-to-ai` — gateway ↔ ai:8005.
+4. Pod-level egress lockdown (O8):
+   - `allow-egress-postgres` — auth/gateway → Postgres:5432 (+ kube-dns).
+   - `allow-egress-redis` — auth/gateway → Redis:6379 (+ kube-dns).
+   - `allow-egress-ai-llm` — ai-service → Internet on 443 only (LLM providers + kube-dns).
 
 **Operational guidance:**
 - Add a NetworkPolicy per new service (default deny already applies).
-- Restrict egress: only allow outbound to Postgres/Redis and the LLM provider
-  CIDRs (threat model O8).
+- If Postgres/Redis are managed services (RDS / ElastiCache) rather than in-cluster
+  pods, restrict egress by namespaceSelector / podSelector, or by ipBlock to the
+  managed endpoints instead of the `${app}-storage` pods above.
 - EKS API endpoint is **private** (`cluster_endpoint_public_access = false`).
   Access via VPN/bastion only.
+- Restrict k8s Secret reads via Role/RoleBinding (`infra/k8s/base/rbac.yaml`):
+  each service uses a dedicated ServiceAccount bound to a `secret-reader` Role
+  limited to `kazana-secrets` (O4). Never grant the `default` SA cluster admin.
+
+### JWT RBAC (O3)
+Roles are now resolved from the `user_roles` table and embedded in the signed
+access token (`role` claim) at login/refresh, so `require_permission(...)` on
+routes actually reflects the caller's real role instead of a hardcoded
+`student`. Admin-only endpoints:
+- `GET /api/v1/users/` — list all users (`admin:manage_users`).
+- `PATCH /api/v1/users/{id}/roles` — assign roles (promote/revoke admin).
+
+**Promote a user to admin (first-time):**
+```bash
+# via API with an admin token:
+curl -X PATCH https://api.kazana.app/api/v1/users/$USER_ID/roles \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '["admin"]'
+# Bootstrap: insert directly into the DB once (idempotent seed).
+```
+
+---
+
+## 6b. Edge Protection (O7) — WAF & IP Reputation
+
+The gateway is the single entry point. Recommended edge defenses in front of it:
+- **Managed WAF / AWS WAF + Shield**: attach a rate-based rule to the ingress
+  (e.g. ALB) to block IPs with >2,000 requests in 5 minutes, and geo-block
+  non-target regions. Applies to an ALB-backed EKS ingress.
+- **Cloudflare / CDN WAF**: managed ruleset + CHALLENGE/JS-challenge for
+  `/api/v1/auth/login` and `/api/v1/auth/register` before requests reach origin.
+- **fail2ban (self-managed VM only):** ban after N failed auth attempts. On k8s,
+  prefer the WAF rules above; fail2ban is not supported on managed node groups.
+
+Apply login/register WAF rules in front of the gateway so brute-force traffic is
+rejected at the edge before it consumes API rate-limit budget.
 
 ---
 
@@ -142,7 +183,7 @@ Compose (development) additionally keeps Postgres/Redis **off the host network**
 `.github/workflows/ci.yml` runs on every push/PR to main:
 - **gitleaks** — secret scanning (fails the build on leaked secrets)
 - **bandit** — Python security lint
-- **pip-audit** — dependency vulnerability audit
+- **pip-audit** — dependency vulnerability audit against the resolved lockfile
 - **ruff + mypy** — static analysis and typing
 - **pytest** — backend test suite
 - **npm lint/test/build** — frontend gates
@@ -192,13 +233,26 @@ docker compose up -d
 
 ---
 
-## 10. Remaining Work (prioritized)
+## 10. Completed & Remaining Work
+
+**Completed against the threat model:**
+- O1 Audit logging — persisted per security event (`auth.py::_write_audit`,
+  `AuditLogModel` in DB).
+- O2 PII stripping — `sanitize_pii()` applied before outbound LLM calls.
+- O3 RBAC enforcement — roles in JWT + `require_permission` on admin routes.
+- O4 k8s Secret read RBAC — dedicated ServiceAccounts + `secret-reader` Role.
+- O5 S3 deny-anonymous bucket policy on the Terraform state bucket.
+- O6 CI `pip-audit` against the exported lockfile.
+- O7 Edge WAF/IP-reputation guidance (§6b).
+- O8 Pod-level egress NetworkPolicies.
+
+> Note: O5's live-AWS verification must still be run against the live account
+> (`aws s3api get-public-access-block --bucket kazana-terraform-state`).
+
+**Remaining (prioritized):**
 
 | Priority | Item | Reference |
 |----------|------|-----------|
-| High | Persist audit logs (DB/queue) | Threat model O1 |
-| High | PII-stripping before outbound LLM calls | O2 |
-| High | Audit RBAC on admin/mentor/employer routes | O3 |
-| Medium | Restrict k8s Secret read RBAC | O4 |
 | Medium | SAST for JS (eslint-plugin-security), SBOM, Trivy in CI | ASVS checklist |
 | Medium | File-upload scanning (portfolio/assessment) | ASVS 12.4.1 |
+| Low | Audit-log query/retention API for O1 | Threat model O1 |

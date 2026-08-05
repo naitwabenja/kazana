@@ -16,6 +16,14 @@ spec:
       labels:
         app: ai-service
     spec:
+      serviceAccountName: ai-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: ai-service
           image: kazana/ai-service:latest

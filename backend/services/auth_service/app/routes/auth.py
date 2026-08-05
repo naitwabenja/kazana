@@ -17,9 +17,6 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from kazana_shared.security.jwt import TokenService
 from kazana_shared.security.password import (
     hash_password,
@@ -28,14 +25,17 @@ from kazana_shared.security.password import (
 )
 from kazana_shared.security.password_policy import (
     check_breached_password_hibp,
-    validate_password_policy,
 )
 from kazana_shared.security.ratelimit import RateLimiter
 from kazana_shared.security.totp import generate_totp_secret, otpauth_uri, verify_totp
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
 from ..dependencies import (
+    assign_default_roles,
     current_user_uuid,
+    fetch_user_roles,
     get_current_user,
     get_rate_limiter,
     get_session,
@@ -140,7 +140,7 @@ async def _issue_tokens(
 ) -> TokenResponse:
     access_token = token_service.create_access_token(
         subject=str(user.id),
-        extra_claims={"email": user.email, "role": "student"},
+        extra_claims={"email": user.email, "role": (await fetch_user_roles(session, user.id))[0]},
     )
     refresh_token = token_service.create_refresh_token(subject=str(user.id))
     jti = token_service.get_jti(refresh_token)
@@ -208,6 +208,8 @@ async def register(
 
     session.add(user)
     await session.flush()
+
+    await assign_default_roles(session, user)
 
     await _write_audit(session, str(user.id), "user.registered", request)
     await session.commit()
@@ -446,9 +448,10 @@ async def refresh_token(
         )
 
     user_id = payload.get("sub")
+    roles = await fetch_user_roles(session, user_id)
     access_token = token_service.create_access_token(
         subject=user_id,
-        extra_claims={"role": "student"},
+        extra_claims={"role": roles[0]},
     )
     new_refresh_token = token_service.create_refresh_token(subject=user_id)
     new_jti = token_service.get_jti(new_refresh_token)
