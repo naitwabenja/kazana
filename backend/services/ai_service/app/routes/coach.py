@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import json
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
-
 from kazana_shared.interfaces.ai_provider import (
     AICompletionRequest,
     AIMessage,
     AIProvider,
 )
 from kazana_shared.observability.logger import get_logger
-from kazana_shared.observability.metrics import ai_requests_total, ai_request_duration_seconds
+from kazana_shared.observability.metrics import (
+    ai_request_duration_seconds,
+    ai_requests_total,
+)
+from kazana_shared.security.pii import sanitize_pii
+from pydantic import BaseModel, Field
 
 from ..dependencies import get_ai_provider
 from ..services.memory import ConversationMemory
@@ -26,7 +28,7 @@ logger = get_logger("ai-service.coach")
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
-    conversation_id: Optional[str] = None
+    conversation_id: str | None = None
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
 
 
@@ -37,7 +39,7 @@ class ChatResponse(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
-    profile_data: Optional[dict] = None
+    profile_data: dict | None = None
 
 
 class AnalyzeResponse(BaseModel):
@@ -98,13 +100,15 @@ async def chat(
         history = await memory.get_history(conversation_id)
         messages = []
         for msg in history:
-            messages.append(AIMessage(role=msg["role"], content=msg["content"]))
+            messages.append(
+                AIMessage(role=msg["role"], content=sanitize_pii(msg["content"]))
+            )
 
         system_prompt = (
             "You are Kazana AI, an expert career coach focused on the Kenyan and East African job market.\n"
             "Provide practical, actionable advice. Be specific about skills, timelines, and resources.\n"
             "Use the following context from the knowledge base to inform your response.\n\n"
-            f"Context:\n{json.dumps([d['content'] for d in context_docs], indent=2)}"
+            f"Context:\n{json.dumps([sanitize_pii(d['content']) for d in context_docs], indent=2)}"
         )
 
         ai_request = AICompletionRequest(
@@ -168,7 +172,7 @@ async def analyze_profile(
                 role="user",
                 content=f"Analyze the career profile. Consider skills, project history, "
                 "assessments, and learning progress. "
-                f"Additional profile data: {json.dumps(analyze_request.profile_data or {})}",
+                f"Additional profile data: {json.dumps(sanitize_pii(json.dumps(analyze_request.profile_data or {})))}",
             )
         ]
 

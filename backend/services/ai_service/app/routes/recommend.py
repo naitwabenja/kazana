@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
-
+from fastapi import APIRouter, Depends
 from kazana_shared.interfaces.ai_provider import (
     AICompletionRequest,
     AIMessage,
@@ -12,9 +10,11 @@ from kazana_shared.interfaces.ai_provider import (
 )
 from kazana_shared.observability.logger import get_logger
 from kazana_shared.observability.metrics import (
-    ai_requests_total,
     ai_request_duration_seconds,
+    ai_requests_total,
 )
+from kazana_shared.security.pii import sanitize_pii
+from pydantic import BaseModel
 
 from ..dependencies import get_ai_provider, get_current_user
 
@@ -45,7 +45,7 @@ async def recommend_projects(
         ).inc()
 
         system_prompt = "You are a project recommendation AI. Match users to projects based on skills."
-        messages = [AIMessage(role="user", content=f"Recommend projects for user {user_id}. Context: {request.context}")]
+        messages = [AIMessage(role="user", content=f"Recommend projects for user {user_id}. Context: {sanitize_pii(request.context)}")]
         ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
         response = await ai_provider.complete(ai_request)
 
@@ -70,7 +70,7 @@ async def recommend_mentors(
         ).inc()
 
         system_prompt = "You are a mentor matching AI. Connect users with relevant mentors."
-        messages = [AIMessage(role="user", content=f"Recommend mentors for user {user_id} in context: {request.context}")]
+        messages = [AIMessage(role="user", content=f"Recommend mentors for user {user_id} in context: {sanitize_pii(request.context)}")]
         ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
         response = await ai_provider.complete(ai_request)
 
@@ -95,7 +95,7 @@ async def recommend_courses(
         ).inc()
 
         system_prompt = "You are a course recommendation AI. Suggest relevant courses based on skill gaps."
-        messages = [AIMessage(role="user", content=f"Recommend courses for user {user_id}. Context: {request.context}")]
+        messages = [AIMessage(role="user", content=f"Recommend courses for user {user_id}. Context: {sanitize_pii(request.context)}")]
         ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
         response = await ai_provider.complete(ai_request)
 
