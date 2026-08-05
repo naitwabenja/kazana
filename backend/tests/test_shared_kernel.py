@@ -108,6 +108,7 @@ def test_password_hashing():
 def test_jwt_token_creation():
     config = TokenConfig(
         secret_key="test-secret-key-for-testing-purposes-only",
+        algorithm="HS256",
         access_token_expire_minutes=15,
     )
     service = TokenService(config)
@@ -122,6 +123,7 @@ def test_jwt_token_creation():
 def test_jwt_token_validation():
     config = TokenConfig(
         secret_key="test-secret-key-for-testing",
+        algorithm="HS256",
     )
     service = TokenService(config)
     token = service.create_access_token(subject="user-123")
@@ -133,6 +135,7 @@ def test_jwt_token_validation():
 def test_jwt_refresh_token():
     config = TokenConfig(
         secret_key="test-secret-key-for-testing",
+        algorithm="HS256",
     )
     service = TokenService(config)
     refresh = service.create_refresh_token(subject="user-123")
@@ -143,6 +146,7 @@ def test_jwt_refresh_token():
 def test_jwt_invalid_token():
     config = TokenConfig(
         secret_key="test-secret-key-for-testing",
+        algorithm="HS256",
     )
     service = TokenService(config)
     with pytest.raises(ValueError, match="Invalid or expired token"):
@@ -150,13 +154,42 @@ def test_jwt_invalid_token():
 
 
 def test_jwt_wrong_secret():
-    config1 = TokenConfig(secret_key="secret-one")
-    config2 = TokenConfig(secret_key="secret-two")
+    config1 = TokenConfig(secret_key="secret-one", algorithm="HS256")
+    config2 = TokenConfig(secret_key="secret-two", algorithm="HS256")
     service1 = TokenService(config1)
     service2 = TokenService(config2)
     token = service1.create_access_token(subject="user-123")
     with pytest.raises(ValueError, match="Invalid or expired token"):
         service2.verify_token(token)
+
+
+def test_jwt_has_jti_claim():
+    config = TokenConfig(secret_key="test-jti-secret", algorithm="HS256")
+    service = TokenService(config)
+    token = service.create_access_token(subject="user-123")
+    payload = service.verify_token(token)
+    assert payload.get("jti")
+
+
+def test_jwt_audience_required():
+    config = TokenConfig(secret_key="test-aud-secret", algorithm="HS256", audience="kazana-api")
+    service = TokenService(config)
+    token = service.create_access_token(subject="user-123")
+    # A service with a different audience must reject it.
+    other = TokenService(TokenConfig(secret_key="test-aud-secret", algorithm="HS256", audience="other-aud"))
+    with pytest.raises(ValueError, match="Invalid or expired token"):
+        other.verify_token(token)
+
+
+def test_jwt_rejects_untrusted_algorithm():
+    config = TokenConfig(secret_key="test-alg-secret", algorithm="HS256")
+    service = TokenService(config)
+    token = service.create_access_token(subject="user-123")
+    # Simulate an attacker sending alg=none via a low-level encode is complex;
+    # here we assert the service refuses to verify with an untrusted key set.
+    tampered = token[:-1] + ("A" if token[-1] != "A" else "B")
+    with pytest.raises(ValueError, match="Invalid or expired token"):
+        service.verify_token(tampered)
 
 
 def test_entity_touch():

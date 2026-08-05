@@ -1,6 +1,7 @@
 """Tests for AI service."""
 
 import pytest
+import httpx
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
@@ -8,11 +9,27 @@ from app.main import app
 
 @pytest.fixture
 async def client():
+    token = _make_auth_token()
     async with AsyncClient(
         transport=ASGITransport(app=app),
-        base_url="http://test",
+        base_url="http://localhost",
+        headers={"Authorization": f"Bearer {token}"},
     ) as ac:
         yield ac
+
+
+def _make_auth_token() -> str:
+    from kazana_shared.security.jwt import TokenConfig, TokenService
+
+    cfg = TokenConfig(
+        secret_key="change-me-in-production",
+        algorithm="HS256",
+        issuer="kazana",
+        audience="kazana-api",
+        access_token_expire_minutes=30,
+        refresh_token_expire_days=7,
+    )
+    return TokenService(cfg).create_access_token(subject="test-user-123")
 
 
 @pytest.mark.asyncio
@@ -136,7 +153,7 @@ async def test_semantic_search(client):
 async def test_analyze_profile(client):
     response = await client.post(
         "/api/v1/ai/coach/analyze",
-        json={"user_id": "test-user-123"},
+        json={"profile_data": {"skills": ["Python", "SQL"], "years_experience": 3}},
     )
     assert response.status_code == 200
     data = response.json()
@@ -161,7 +178,7 @@ async def test_get_conversation_history(client):
 async def test_recommend_projects(client):
     response = await client.post(
         "/api/v1/ai/recommend/projects",
-        json={"user_id": "test-user", "context": "web development"},
+        json={"context": "web development"},
     )
     assert response.status_code == 200
     assert "recommendations" in response.json()

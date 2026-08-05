@@ -66,6 +66,28 @@ class UserModel(Base):
     failed_login_attempts: Mapped[int] = mapped_column(default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # MFA (TOTP)
+    totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    mfa_method: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
+    # Email verification
+    email_verification_token: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    email_verification_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    # Password reset
+    password_reset_token: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    password_reset_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Relationships
     oauth_accounts: Mapped[list["OAuthAccountModel"]] = relationship(
         "OAuthAccountModel", back_populates="user", cascade="all, delete-orphan"
@@ -107,6 +129,12 @@ class SessionModel(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     refresh_token: Mapped[str] = mapped_column(String(500), unique=True, nullable=False)
+    # Token family: all rotated refresh tokens share a family_id. Reuse of a
+    # rotated token (theft) triggers revocation of the whole family.
+    family_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), default=uuid.uuid4, nullable=False
+    )
+    jti: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     user_agent: Mapped[str | None] = mapped_column(String(500), nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
     is_valid: Mapped[bool] = mapped_column(Boolean, default=True)

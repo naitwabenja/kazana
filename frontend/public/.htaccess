@@ -2,13 +2,37 @@
   RewriteEngine On
   RewriteBase /
 
+  # Force HTTPS
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
   # Security headers
   <IfModule mod_headers.c>
     Header always set X-Frame-Options "DENY"
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
-    Header always set X-XSS-Protection "1; mode=block"
+    Header always set X-XSS-Protection "0"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set Cross-Origin-Resource-Policy "same-origin"
+    Header always set Cache-Control "no-store"
+    # HSTS only over HTTPS
+    <If "%{HTTPS} == 'on'">
+      Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    </If>
+    # Content-Security-Policy - conservative deny-by-default; Next.js static
+    # export requires 'unsafe-inline' for its inline styles.
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.up.railway.app https://kazana.app https://api.kazana.app; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
   </IfModule>
+
+  # Prevent .env and config file disclosure
+  <FilesMatch "^(\.env|\.env\.local|\.git|package\.json|package-lock\.json|next\.config\.*)$">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+
+  # Block direct access to sensitive directories
+  RewriteRule ^(?:\.git|\.next|node_modules) - [F,L]
 
   # SPA fallback — serve index.html for non-file, non-directory requests
   RewriteCond %{REQUEST_FILENAME} !-f

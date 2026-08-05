@@ -37,7 +37,7 @@ class ChatResponse(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
-    user_id: str
+    profile_data: Optional[dict] = None
 
 
 class AnalyzeResponse(BaseModel):
@@ -166,8 +166,9 @@ async def analyze_profile(
         messages = [
             AIMessage(
                 role="user",
-                content=f"Analyze the career profile for user {analyze_request.user_id}. "
-                "Consider their skills, project history, assessments, and learning progress.",
+                content=f"Analyze the career profile. Consider skills, project history, "
+                "assessments, and learning progress. "
+                f"Additional profile data: {json.dumps(analyze_request.profile_data or {})}",
             )
         ]
 

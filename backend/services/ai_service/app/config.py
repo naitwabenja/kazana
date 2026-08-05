@@ -20,9 +20,18 @@ class Settings(BaseSettings):
     PORT: int = 8005
     ALLOWED_ORIGINS: list[str] = [
         "http://localhost:3000",
-        "https://*.up.railway.app",
         "https://kazana.app",
+        "https://*.up.railway.app",
     ]
+    ALLOWED_ORIGINS_REGEX: list[str] = []
+    ALLOWED_HOSTS: list[str] = ["localhost", "127.0.0.1"]
+
+    # JWT verification (matches auth service signing config).
+    JWT_ALGORITHM: str = "HS256"
+    JWT_SECRET_KEY: str = "change-me-in-production"
+    JWT_PUBLIC_KEY_PATH: str = ""
+    JWT_ISSUER: str = "kazana"
+    JWT_AUDIENCE: str = "kazana-api"
 
     DEFAULT_PROVIDER: str = "openai"
     DEFAULT_MODEL: str = "gpt-4-turbo"
@@ -58,6 +67,13 @@ class Settings(BaseSettings):
 
     RATE_LIMIT_REQUESTS: int = 50
     RATE_LIMIT_WINDOW_SECONDS: int = 60
+    USE_REDIS_RATE_LIMIT: bool = False
+
+    def validate_production(self) -> None:
+        if self.ENVIRONMENT != "production":
+            return
+        if "*" in self.ALLOWED_HOSTS:
+            raise RuntimeError("ALLOWED_HOSTS must not contain '*' in production")
 
 
 @lru_cache

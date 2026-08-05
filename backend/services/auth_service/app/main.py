@@ -11,6 +11,11 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from kazana_shared.observability.logger import setup_logging, get_logger
 from kazana_shared.observability.metrics import get_metrics
+from kazana_shared.security.middleware import (
+    RequestIDMiddleware,
+    RequestSizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 
 from .config import get_settings
 from .routes import auth, users, oauth
@@ -54,15 +59,21 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.ALLOWED_ORIGINS,
+        allow_origin_regex="|".join(settings.ALLOWED_ORIGINS_REGEX) if settings.ALLOWED_ORIGINS_REGEX else None,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     )
 
     app.add_middleware(
         TrustedHostMiddleware,
         allowed_hosts=settings.ALLOWED_HOSTS,
     )
+
+    # Order matters: outermost runs first (security headers wrap everything).
+    app.add_middleware(RequestIDMiddleware)
+    app.add_middleware(RequestSizeLimitMiddleware, max_bytes=2_000_000)
+    app.add_middleware(SecurityHeadersMiddleware, **settings.security_headers)
 
     app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
     app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])

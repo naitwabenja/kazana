@@ -11,6 +11,8 @@ metadata:
 data:
   ENVIRONMENT: "production"
   LOG_LEVEL: "INFO"
+  ENFORCE_AUTH: "true"
+  USE_REDIS_RATE_LIMIT: "true"
   AUTH_SERVICE_URL: "http://auth-service:8001"
   USER_SERVICE_URL: "http://user-service:8002"
   ASSESSMENT_SERVICE_URL: "http://assessment-service:8003"
@@ -24,7 +26,15 @@ data:
   ANALYTICS_SERVICE_URL: "http://analytics-service:8011"
   RECRUITMENT_SERVICE_URL: "http://recruitment-service:8012"
   SEARCH_SERVICE_URL: "http://search-service:8013"
+  ALLOWED_HOSTS: '["api.kazana.app","localhost","127.0.0.1"]'
+  ALLOWED_ORIGINS: '["https://kazana.app"]'
 ---
+# WARNING: Never commit real secrets here. Create the kazana-secrets Secret
+# with kubectl / a secrets manager instead, e.g.:
+#   kubectl create secret generic kazana-secrets \
+#     --from-literal=JWT_SECRET_KEY=... \
+#     --from-literal=DATABASE_URL=... \
+#     --from-literal=REDIS_URL=...
 apiVersion: v1
 kind: Secret
 metadata:
@@ -32,8 +42,9 @@ metadata:
   namespace: kazana
 type: Opaque
 stringData:
-  JWT_SECRET_KEY: "change-me-in-production"
-  DATABASE_URL: "postgresql+asyncpg://kazana:kazana@postgres:5432/kazana_auth"
-  REDIS_URL: "redis://redis:6379/0"
+  # Placeholders only - replace with real secrets, never commit values.
+  JWT_SECRET_KEY: "__REPLACE_WITH_STRONG_SECRET__"
+  DATABASE_URL: "__REPLACE_WITH_DB_URL__"
+  REDIS_URL: "__REPLACE_WITH_REDIS_URL__"
   OPENAI_API_KEY: ""
   ANTHROPIC_API_KEY: ""

@@ -10,6 +10,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        extra="ignore",
     )
 
     SERVICE_NAME: str = "gateway"
@@ -20,10 +21,11 @@ class Settings(BaseSettings):
     PORT: int = 8000
     ALLOWED_ORIGINS: list[str] = [
         "http://localhost:3000",
-        "https://*.up.railway.app",
         "https://kazana.app",
+        "https://*.up.railway.app",
     ]
-    ALLOWED_HOSTS: list[str] = ["*"]
+    ALLOWED_ORIGINS_REGEX: list[str] = []
+    ALLOWED_HOSTS: list[str] = ["localhost", "127.0.0.1"]
 
     AUTH_SERVICE_URL: str = "http://auth-service:8001"
     USER_SERVICE_URL: str = "http://user-service:8002"
@@ -39,10 +41,55 @@ class Settings(BaseSettings):
     RECRUITMENT_SERVICE_URL: str = "http://recruitment-service:8012"
     SEARCH_SERVICE_URL: str = "http://search-service:8013"
 
-    RATE_LIMIT_REQUESTS: int = 100
-    RATE_LIMIT_WINDOW_SECONDS: int = 60
+    # Public-facing rate limits (per IP).
+    RATE_LIMIT_GLOBAL_REQUESTS: int = 120
+    RATE_LIMIT_GLOBAL_WINDOW_SECONDS: int = 60
+    RATE_LIMIT_AUTH_REQUESTS: int = 20
+    RATE_LIMIT_AUTH_WINDOW_SECONDS: int = 60
+
+    # Maximum request body accepted by the gateway (defense against DoS).
+    MAX_REQUEST_BYTES: int = 2_000_000
+
+    # When true (production), require a valid Bearer token on all /api routes
+    # except the explicit auth allowlist.
+    ENFORCE_AUTH: bool = False
+    AUTH_SERVICE_TOKEN_URL: str = "http://auth-service:8001/api/v1/auth/me"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_SECRET_KEY: str = "change-me-in-production"
+    JWT_PUBLIC_KEY_PATH: str = ""
+    JWT_ISSUER: str = "kazana"
+    JWT_AUDIENCE: str = "kazana-api"
+    # Path prefixes that may skip authentication when ENFORCE_AUTH is on.
+    PUBLIC_PATHS: list[str] = [
+        "/health",
+        "/metrics",
+        "/api/v1/auth/register",
+        "/api/v1/auth/login",
+        "/api/v1/auth/mfa/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/oauth",
+        "/api/v1/auth/password/reset",
+        "/api/v1/auth/email/verify",
+    ]
+
+    USE_REDIS_RATE_LIMIT: bool = False
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    def validate_production(self) -> None:
+        if self.ENVIRONMENT != "production":
+            return
+        if "*" in self.ALLOWED_HOSTS:
+            raise RuntimeError("ALLOWED_HOSTS must not contain '*' in production")
+        if "http://localhost" in self.ALLOWED_ORIGINS:
+            raise RuntimeError(
+                "ALLOWED_ORIGINS must not include localhost in production"
+            )
+        if self.ENFORCE_AUTH is False:
+            raise RuntimeError("ENFORCE_AUTH must be true in production")
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    settings.validate_production()
+    return settings

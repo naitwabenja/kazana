@@ -13,6 +13,11 @@ import httpx
 
 from kazana_shared.observability.logger import setup_logging, get_logger
 from kazana_shared.observability.metrics import get_metrics
+from kazana_shared.security.middleware import (
+    RequestIDMiddleware,
+    RequestSizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 
 from .config import get_settings
 from .routes import proxy
@@ -48,13 +53,27 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.ALLOWED_ORIGINS,
+        allow_origin_regex="|".join(settings.ALLOWED_ORIGINS_REGEX) if settings.ALLOWED_ORIGINS_REGEX else None,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     )
     app.add_middleware(
         TrustedHostMiddleware,
         allowed_hosts=settings.ALLOWED_HOSTS,
+    )
+
+    # Security middleware (outermost first).
+    app.add_middleware(RequestIDMiddleware)
+    app.add_middleware(
+        RequestSizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_BYTES
+    )
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+        content_security_policy=(
+            "default-src 'self'; frame-ancestors 'none'; object-src 'none'; "
+            "base-uri 'self'; form-action 'self'"
+        ),
     )
 
     app.include_router(proxy.router)

@@ -10,7 +10,7 @@ from app.main import app
 async def client():
     async with AsyncClient(
         transport=ASGITransport(app=app),
-        base_url="http://test",
+        base_url="http://localhost",
     ) as ac:
         yield ac
 
@@ -30,7 +30,7 @@ async def test_register_user(client):
         "/api/v1/auth/register",
         json={
             "email": "test@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
             "display_name": "Test User",
         },
     )
@@ -47,7 +47,7 @@ async def test_register_duplicate_email(client):
         "/api/v1/auth/register",
         json={
             "email": "dupe@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
             "display_name": "Duplicate",
         },
     )
@@ -55,7 +55,7 @@ async def test_register_duplicate_email(client):
         "/api/v1/auth/register",
         json={
             "email": "dupe@kazana.app",
-            "password": "TestPass456",
+            "password": "KazanaPass456!",
             "display_name": "Duplicate 2",
         },
     )
@@ -69,7 +69,7 @@ async def test_login_success(client):
         "/api/v1/auth/register",
         json={
             "email": "login@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
             "display_name": "Login User",
         },
     )
@@ -77,7 +77,7 @@ async def test_login_success(client):
         "/api/v1/auth/login",
         json={
             "email": "login@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
         },
     )
     assert response.status_code == 200
@@ -93,7 +93,7 @@ async def test_login_invalid_password(client):
         "/api/v1/auth/register",
         json={
             "email": "wrongpw@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
             "display_name": "Wrong PW",
         },
     )
@@ -113,7 +113,7 @@ async def test_get_current_user(client):
         "/api/v1/auth/register",
         json={
             "email": "me@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
             "display_name": "Me",
         },
     )
@@ -121,7 +121,7 @@ async def test_get_current_user(client):
         "/api/v1/auth/login",
         json={
             "email": "me@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
         },
     )
     token = login_response.json()["access_token"]
@@ -140,7 +140,7 @@ async def test_refresh_token(client):
         "/api/v1/auth/register",
         json={
             "email": "refresh@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
             "display_name": "Refresh",
         },
     )
@@ -148,7 +148,7 @@ async def test_refresh_token(client):
         "/api/v1/auth/login",
         json={
             "email": "refresh@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
         },
     )
     refresh_token = login_response.json()["refresh_token"]
@@ -167,7 +167,7 @@ async def test_change_password(client):
         "/api/v1/auth/register",
         json={
             "email": "changepw@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
             "display_name": "Change PW",
         },
     )
@@ -175,7 +175,7 @@ async def test_change_password(client):
         "/api/v1/auth/login",
         json={
             "email": "changepw@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
         },
     )
     token = login_response.json()["access_token"]
@@ -184,8 +184,8 @@ async def test_change_password(client):
         "/api/v1/auth/change-password",
         headers={"Authorization": f"Bearer {token}"},
         json={
-            "current_password": "TestPass123",
-            "new_password": "NewPass456",
+            "current_password": "KazanaPass123!",
+            "new_password": "NewKazanaPass456!",
         },
     )
     assert response.status_code == 200
@@ -219,7 +219,7 @@ async def test_logout(client):
         "/api/v1/auth/register",
         json={
             "email": "logout@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
             "display_name": "Logout",
         },
     )
@@ -227,7 +227,7 @@ async def test_logout(client):
         "/api/v1/auth/login",
         json={
             "email": "logout@kazana.app",
-            "password": "TestPass123",
+            "password": "KazanaPass123!",
         },
     )
     token = login_response.json()["access_token"]

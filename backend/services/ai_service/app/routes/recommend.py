@@ -16,14 +16,13 @@ from kazana_shared.observability.metrics import (
     ai_request_duration_seconds,
 )
 
-from ..dependencies import get_ai_provider
+from ..dependencies import get_ai_provider, get_current_user
 
 router = APIRouter()
 logger = get_logger("ai-service.recommend")
 
 
 class RecommendRequest(BaseModel):
-    user_id: str
     context: str = ""
     top_k: int = 10
 
@@ -32,8 +31,10 @@ class RecommendRequest(BaseModel):
 async def recommend_projects(
     request: RecommendRequest,
     ai_provider: AIProvider = Depends(get_ai_provider),
+    current_user: dict = Depends(get_current_user),
 ) -> dict:
     """AI-powered project recommendations based on user profile."""
+    user_id = current_user.get("sub", "unknown")
     with ai_request_duration_seconds.labels(
         provider=ai_provider.get_provider_name(),
         model=ai_provider.get_model_name(),
@@ -44,7 +45,7 @@ async def recommend_projects(
         ).inc()
 
         system_prompt = "You are a project recommendation AI. Match users to projects based on skills."
-        messages = [AIMessage(role="user", content=f"Recommend projects for user {request.user_id}. Context: {request.context}")]
+        messages = [AIMessage(role="user", content=f"Recommend projects for user {user_id}. Context: {request.context}")]
         ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
         response = await ai_provider.complete(ai_request)
 
@@ -55,8 +56,10 @@ async def recommend_projects(
 async def recommend_mentors(
     request: RecommendRequest,
     ai_provider: AIProvider = Depends(get_ai_provider),
+    current_user: dict = Depends(get_current_user),
 ) -> dict:
     """AI-powered mentor recommendations."""
+    user_id = current_user.get("sub", "unknown")
     with ai_request_duration_seconds.labels(
         provider=ai_provider.get_provider_name(),
         model=ai_provider.get_model_name(),
@@ -67,7 +70,7 @@ async def recommend_mentors(
         ).inc()
 
         system_prompt = "You are a mentor matching AI. Connect users with relevant mentors."
-        messages = [AIMessage(role="user", content=f"Recommend mentors for user {request.user_id} in context: {request.context}")]
+        messages = [AIMessage(role="user", content=f"Recommend mentors for user {user_id} in context: {request.context}")]
         ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
         response = await ai_provider.complete(ai_request)
 
@@ -78,8 +81,10 @@ async def recommend_mentors(
 async def recommend_courses(
     request: RecommendRequest,
     ai_provider: AIProvider = Depends(get_ai_provider),
+    current_user: dict = Depends(get_current_user),
 ) -> dict:
     """AI-powered course recommendations."""
+    user_id = current_user.get("sub", "unknown")
     with ai_request_duration_seconds.labels(
         provider=ai_provider.get_provider_name(),
         model=ai_provider.get_model_name(),
@@ -90,7 +95,7 @@ async def recommend_courses(
         ).inc()
 
         system_prompt = "You are a course recommendation AI. Suggest relevant courses based on skill gaps."
-        messages = [AIMessage(role="user", content=f"Recommend courses for user {request.user_id}. Context: {request.context}")]
+        messages = [AIMessage(role="user", content=f"Recommend courses for user {user_id}. Context: {request.context}")]
         ai_request = AICompletionRequest(messages=messages, system_prompt=system_prompt, temperature=0.3)
         response = await ai_provider.complete(ai_request)
 

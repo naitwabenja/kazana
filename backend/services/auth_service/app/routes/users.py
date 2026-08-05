@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..dependencies import get_current_user, get_session
+from ..dependencies import current_user_uuid, get_current_user, get_session
 from ..models import UserModel
 from ..schemas import UserResponse, UserUpdate
 
@@ -34,13 +34,16 @@ async def get_user(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+    is_self = str(user.id) == current_user.get("sub")
+    # Non-owners see only public profile fields (IDOR / privacy protection).
     return UserResponse(
         id=str(user.id),
-        email=user.email if current_user.get("sub") == user_id else "",
+        email=user.email if is_self else "",
         display_name=user.display_name,
         avatar_url=user.avatar_url,
-        is_verified=user.is_verified,
-        is_active=user.is_active,
+        is_verified=is_self and user.is_verified,
+        is_active=is_self and user.is_active,
+        mfa_enabled=is_self and user.mfa_enabled,
         created_at=user.created_at,
     )
 
@@ -52,7 +55,7 @@ async def update_current_user(
     current_user: dict = Depends(get_current_user),
 ) -> UserResponse:
     result = await session.execute(
-        select(UserModel).where(UserModel.id == current_user.get("sub"))
+        select(UserModel).where(UserModel.id == current_user_uuid(current_user))
     )
     user = result.scalar_one_or_none()
     if not user:
@@ -72,6 +75,7 @@ async def update_current_user(
         avatar_url=user.avatar_url,
         is_verified=user.is_verified,
         is_active=user.is_active,
+        mfa_enabled=user.mfa_enabled,
         created_at=user.created_at,
     )
 
@@ -82,7 +86,7 @@ async def delete_current_user(
     current_user: dict = Depends(get_current_user),
 ) -> Response:
     result = await session.execute(
-        select(UserModel).where(UserModel.id == current_user.get("sub"))
+        select(UserModel).where(UserModel.id == current_user_uuid(current_user))
     )
     user = result.scalar_one_or_none()
     if not user:
